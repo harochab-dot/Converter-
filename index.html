@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConvertPro – Ruberto IT Solutions</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0a1628" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet" />
+
+  <!-- Real conversion libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --navy:      #060f1e;
+      --navy-mid:  #0c1d38;
+      --navy-card: rgba(8,18,36,0.92);
+      --blue:      #1a4f9f;
+      --neon:      #00cfff;
+      --neon2:     #00aaff;
+      --neon-dim:  rgba(0,207,255,0.12);
+      --neon-glow: rgba(0,207,255,0.45);
+      --steel:     #a8c8e8;
+      --white:     #eef6ff;
+      --danger:    #ff4f6a;
+      --success:   #00ffaa;
+      --border:    rgba(0,207,255,0.2);
+      --font-h:    'Rajdhani', sans-serif;
+      --font-b:    'Exo 2', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--navy);
+      color: var(--white);
+      font-family: var(--font-b);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,207,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,207,255,0.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      animation: gridShift 60s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes gridShift { to { background-position: 56px 56px; } }
+
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(90px); pointer-events: none; z-index: 0;
+      animation: orbFloat ease-in-out infinite;
+    }
+    .orb1 { width:500px; height:500px; background:#003f7a; opacity:.2; top:-150px; left:-150px; animation-duration:18s; }
+    .orb2 { width:380px; height:380px; background:#005fa0; opacity:.18; bottom:-80px; right:-80px; animation-duration:13s; animation-delay:-5s; }
+    .orb3 { width:300px; height:300px; background:#00cfff; opacity:.07; top:45%; left:45%; animation-duration:20s; animation-delay:-9s; }
+    @keyframes orbFloat { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-30px,-45px) scale(1.08)} }
+
+    .scanline {
+      position: fixed; left:0; right:0; height:2px;
+      background: linear-gradient(90deg, transparent 0%, var(--neon) 40%, var(--neon2) 60%, transparent 100%);
+      z-index: 200; opacity: 0;
+      animation: scan 8s linear infinite;
+    }
+    @keyframes scan {
+      0%   { top:0;    opacity:0; }
+      2%   { opacity:.7; }
+      98%  { opacity:.4; }
+      100% { top:100vh; opacity:0; }
+    }
+
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: 960px; margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    header {
+      display: flex; align-items: center; gap: 22px;
+      padding: 30px 0 22px;
+      border-bottom: 1px solid var(--border);
+      animation: fadeDown .7s ease both;
+    }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-18px)} to{opacity:1;transform:translateY(0)} }
+
+    .logo-ring {
+      flex-shrink: 0;
+      width: 76px; height: 76px; border-radius: 50%;
+      border: 2px solid var(--neon);
+      box-shadow: 0 0 16px var(--neon-glow), 0 0 40px rgba(0,207,255,.18), inset 0 0 16px rgba(0,207,255,.06);
+      overflow: hidden;
+      animation: ringPulse 3.5s ease-in-out infinite;
+      background: var(--navy-mid);
+      display: flex; align-items: center; justify-content: center;
+    }
+    @keyframes ringPulse {
+      0%,100%{box-shadow:0 0 16px var(--neon-glow),0 0 40px rgba(0,207,255,.18)}
+      50%{box-shadow:0 0 28px rgba(0,207,255,.9),0 0 64px rgba(0,207,255,.3)}
+    }
+    .logo-ring img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    .logo-fallback {
+      font-family: var(--font-h); font-size: 2rem; font-weight: 700;
+      color: var(--neon); text-shadow: 0 0 12px var(--neon);
+    }
+
+    .brand-name {
+      font-family: var(--font-h);
+      font-size: clamp(1.3rem,3.5vw,2rem);
+      font-weight: 700; letter-spacing: 2.5px;
+      color: var(--neon);
+      text-shadow: 0 0 14px rgba(0,207,255,.6);
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: .75rem; color: var(--steel);
+      letter-spacing: 3px; text-transform: uppercase;
+      margin-top: 5px;
+    }
+
+    #install-banner {
+      display: none;
+      margin-top: 14px;
+      background: var(--neon-dim);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: .85rem;
+      align-items: center;
+      gap: 14px;
+    }
+    #install-banner span { flex:1; color: var(--steel); }
+    .btn-install {
+      padding: 6px 18px;
+      background: var(--neon); color: var(--navy);
+      border: none; border-radius: 6px;
+      font-family: var(--font-h); font-weight: 700; font-size: .9rem;
+      letter-spacing: 1px; cursor: pointer; transition: box-shadow .2s;
+    }
+    .btn-install:hover { box-shadow: 0 0 18px var(--neon-glow); }
+
+    .hero {
+      text-align: center;
+      padding: 52px 0 28px;
+      animation: fadeUp .9s .15s ease both;
+    }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+
+    .hero-title {
+      font-family: var(--font-h);
+      font-size: clamp(2rem,6vw,3.6rem);
+      font-weight: 700; letter-spacing: 1px; line-height: 1.1;
+      background: linear-gradient(135deg, #fff 10%, var(--neon) 50%, #fff 90%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 4s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: 200% center; } }
+
+    .hero-sub { color: var(--steel); font-size: 1rem; margin-top: 12px; font-weight: 300; }
+
+    .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
+    .badge {
+      padding: 4px 13px; border: 1px solid var(--border); border-radius: 20px;
+      font-size: .72rem; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--neon2); background: var(--neon-dim);
+    }
+
+    .rule {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--neon), transparent);
+      margin: 36px auto; opacity: .6;
+      animation: rulePulse 3s ease-in-out infinite;
+    }
+    @keyframes rulePulse { 0%,100%{opacity:.4} 50%{opacity:.9} }
+
+    .dropzone {
+      border: 2px dashed var(--neon); border-radius: 18px;
+      padding: 52px 28px; text-align: center; cursor: pointer;
+      position: relative; overflow: hidden;
+      background: var(--neon-dim); transition: all .3s;
+      animation: fadeUp .9s .25s ease both;
+    }
+    .dropzone::after {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% -10%, rgba(0,207,255,.1) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .dropzone:hover, .dropzone.over {
+      background: rgba(0,207,255,.1);
+      border-color: var(--neon2);
+      box-shadow: 0 0 40px rgba(0,207,255,.18), inset 0 0 30px rgba(0,207,255,.04);
+      transform: scale(1.005);
+    }
+    #file-input { display: none; }
+
+    .dz-icon { font-size: 3.5rem; display: block; animation: dzFloat 3.5s ease-in-out infinite; }
+    @keyframes dzFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    .dz-title { font-family: var(--font-h); font-size: 1.5rem; font-weight: 600; color: var(--neon); letter-spacing: 1px; margin: 16px 0 6px; }
+    .dz-sub { font-size: .82rem; color: var(--steel); }
+    .dz-sub strong { color: var(--neon2); }
+
+    .btn-browse {
+      display: inline-block; margin-top: 22px; padding: 10px 32px;
+      background: transparent; border: 1.5px solid var(--neon); color: var(--neon);
+      font-family: var(--font-h); font-size: 1rem; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase; border-radius: 8px; cursor: pointer;
+      transition: all .25s;
+    }
+    .btn-browse:hover { background: var(--neon); color: var(--navy); box-shadow: 0 0 24px var(--neon-glow); }
+
+    #queue { margin-top: 28px; display: flex; flex-direction: column; gap: 10px; }
+
+    .q-card {
+      background: var(--navy-card); border: 1px solid var(--border); border-radius: 13px;
+      padding: 14px 18px;
+      display: grid; grid-template-columns: auto 1fr auto;
+      gap: 14px; align-items: center;
+      backdrop-filter: blur(16px); animation: slideIn .4s ease both; transition: border-color .2s;
+    }
+    .q-card:hover { border-color: rgba(0,207,255,.45); }
+    @keyframes slideIn { from{opacity:0;transform:translateX(-14px)} to{opacity:1;transform:translateX(0)} }
+    .q-icon { font-size: 1.8rem; }
+    .q-name { font-family: var(--font-h); font-size: 1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
+    .q-meta { font-size: .72rem; color: var(--steel); margin-top: 2px; }
+    .q-actions { display: flex; align-items: center; gap: 10px; }
+
+    select.fmt {
+      background: var(--navy-mid); border: 1px solid var(--border); color: var(--neon);
+      font-family: var(--font-b); font-size: .82rem; padding: 6px 10px; border-radius: 7px;
+      outline: none; cursor: pointer; transition: border-color .2s;
+    }
+    select.fmt:hover { border-color: var(--neon); }
+    select.fmt option { background: var(--navy-mid); }
+
+    .q-status {
+      font-size: .75rem; min-width: 70px; text-align: center;
+      padding: 4px 8px; border-radius: 6px;
+      font-family: var(--font-h); letter-spacing: .5px; display: none;
+    }
+    .q-status.pending { display:block; background: rgba(0,207,255,.08); color: var(--neon2); }
+    .q-status.working { display:block; background: rgba(255,200,0,.08); color: #ffd700; }
+    .q-status.done    { display:block; background: rgba(0,255,170,.08); color: var(--success); }
+    .q-status.error   { display:block; background: rgba(255,79,106,.08); color: var(--danger); }
+
+    .btn-rm {
+      background: transparent; border: 1px solid rgba(255,79,106,.35); color: var(--danger);
+      width: 30px; height: 30px; border-radius: 6px; font-size: 1rem; cursor: pointer;
+      transition: all .2s; display: flex; align-items: center; justify-content: center;
+    }
+    .btn-rm:hover { background: rgba(255,79,106,.15); border-color: var(--danger); }
+
+    .action-bar {
+      display: none; justify-content: space-between; align-items: center;
+      margin-top: 28px; gap: 16px; flex-wrap: wrap; animation: fadeUp .5s ease both;
+    }
+    .action-bar.visible { display: flex; }
+    .progress-track { flex: 1; min-width: 180px; height: 5px; border-radius: 5px; background: rgba(0,207,255,.1); overflow: hidden; }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 5px;
+      background: linear-gradient(90deg, var(--neon2), var(--neon));
+      box-shadow: 0 0 8px var(--neon); transition: width .35s ease;
+    }
+    .progress-label { font-size: .8rem; color: var(--steel); min-width: 38px; text-align:right; }
+
+    .btn-convert {
+      padding: 13px 46px; background: linear-gradient(135deg, #0055b8, #009bd4);
+      border: none; border-radius: 10px; color: #fff;
+      font-family: var(--font-h); font-size: 1.15rem; font-weight: 700;
+      letter-spacing: 3px; text-transform: uppercase; cursor: pointer;
+      position: relative; overflow: hidden; transition: all .3s;
+      box-shadow: 0 4px 28px rgba(0,160,220,.35);
+    }
+    .btn-convert::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,.12));
+      pointer-events: none;
+    }
+    .btn-convert:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(0,180,255,.5); }
+    .btn-convert:active { transform: none; }
+    .btn-convert:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    #results { margin-top: 32px; }
+    .r-card {
+      background: rgba(0,255,170,.05); border: 1px solid rgba(0,255,170,.25); border-radius: 13px;
+      padding: 14px 20px; display: flex; align-items: center;
+      justify-content: space-between; gap: 12px; margin-bottom: 10px;
+      animation: slideIn .4s ease both;
+    }
+    .r-name { font-family: var(--font-h); font-size: 1rem; color: var(--success); }
+    .r-meta { font-size: .72rem; color: var(--steel); margin-top: 2px; }
+    .btn-dl {
+      padding: 8px 22px; background: transparent; border: 1.5px solid var(--success);
+      color: var(--success); font-family: var(--font-h); font-size: .9rem; font-weight: 600;
+      letter-spacing: 1px; border-radius: 7px; cursor: pointer; text-decoration: none;
+      transition: all .2s; white-space: nowrap;
+    }
+    .btn-dl:hover { background: var(--success); color: var(--navy); box-shadow: 0 0 20px rgba(0,255,170,.35); }
+
+    .guide {
+      margin-top: 56px; background: var(--navy-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px; backdrop-filter: blur(14px);
+      animation: fadeUp .9s .5s ease both;
+    }
+    .guide-title {
+      font-family: var(--font-h); font-size: 1.2rem; font-weight: 700;
+      color: var(--neon); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 18px;
+    }
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .guide-row {
+      background: rgba(0,207,255,.05); border: 1px solid rgba(0,207,255,.12);
+      border-radius: 10px; padding: 12px 14px; font-size: .82rem; color: var(--steel);
+    }
+    .guide-row strong { color: var(--neon2); font-family: var(--font-h); font-size: .9rem; letter-spacing: .5px; }
+
+    .features {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px; margin-top: 40px; animation: fadeUp .9s .55s ease both;
+    }
+    .feat {
+      background: var(--navy-card); border: 1px solid var(--border); border-radius: 13px;
+      padding: 22px 18px; text-align: center; backdrop-filter: blur(12px);
+      transition: transform .3s, box-shadow .3s;
+    }
+    .feat:hover { transform: translateY(-5px); box-shadow: 0 10px 36px rgba(0,207,255,.12); }
+    .feat-icon { font-size: 2rem; display: block; margin-bottom: 10px; }
+    .feat-title { font-family: var(--font-h); font-size: .95rem; font-weight: 700; color: var(--neon); letter-spacing: 1px; margin-bottom: 5px; }
+    .feat-desc { font-size: .78rem; color: var(--steel); line-height: 1.5; }
+
+    footer {
+      border-top: 1px solid var(--border); margin-top: 60px; padding-top: 28px;
+      text-align: center; color: var(--steel); font-size: .76rem; letter-spacing: 1px;
+    }
+    footer span { color: var(--neon); }
+
+    .toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--navy-mid); border: 1px solid var(--neon); border-radius: 10px;
+      padding: 12px 22px; font-family: var(--font-h); font-size: .95rem; color: var(--neon);
+      box-shadow: 0 4px 24px rgba(0,207,255,.3); z-index: 9999;
+      transform: translateY(20px); opacity: 0;
+      transition: all .35s ease; pointer-events: none;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    @media (max-width: 540px) {
+      header { flex-direction: column; text-align: center; }
+      .q-card { grid-template-columns: auto 1fr; grid-template-rows: auto auto; }
+      .q-actions { grid-column: 1 / -1; justify-content: flex-end; }
+      .btn-convert { padding: 12px 28px; font-size: 1rem; }
+      .q-name { max-width: 200px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="scanline"></div>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+
+  <div class="wrap">
+
+    <header>
+      <div class="logo-ring">
+        <img src="ruberto-logo.png" alt="Ruberto IT Solutions"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+        <div class="logo-fallback" style="display:none">R</div>
+      </div>
+      <div>
+        <div class="brand-name">RUBERTO IT SOLUTIONS</div>
+        <div class="brand-sub">Otjiwarongo, Namibia &nbsp;·&nbsp; ConvertPro Internal</div>
+      </div>
+    </header>
+
+    <div id="install-banner">
+      <span>📲 Install ConvertPro as an app — works fully offline</span>
+      <button class="btn-install" id="btn-install">Install App</button>
+      <button class="btn-rm" id="dismiss-install" style="border-color:rgba(255,255,255,.15);color:var(--steel)">✕</button>
+    </div>
+
+    <div class="hero">
+      <div class="hero-title">Document Converter</div>
+      <div class="hero-sub">Convert Word, PDF, Excel &amp; PowerPoint — in-browser, private, instant</div>
+      <div class="badges">
+        <span class="badge">PDF</span><span class="badge">DOCX</span><span class="badge">TXT</span>
+        <span class="badge">XLSX</span><span class="badge">CSV</span><span class="badge">HTML</span>
+        <span class="badge">RTF</span><span class="badge">PPTX</span>
+      </div>
+    </div>
+    <div class="rule"></div>
+
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="file-input" multiple
+             accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.odt,.rtf,.csv,.xlsx,.xls,.html,.htm" />
+      <span class="dz-icon">📂</span>
+      <div class="dz-title">Drop Files Here</div>
+      <div class="dz-sub">Drag &amp; drop or click to browse<br>
+        <strong>PDF · DOCX · XLSX · CSV · TXT · HTML · PPTX · RTF</strong></div>
+      <button class="btn-browse" onclick="document.getElementById('file-input').click()">Browse Files</button>
+    </div>
+
+    <div id="queue"></div>
+
+    <div class="action-bar" id="action-bar">
+      <div style="display:flex;align-items:center;gap:12px;flex:1">
+        <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+        <span class="progress-label" id="prog-label"></span>
+      </div>
+      <button class="btn-convert" id="btn-convert">&#9889; CONVERT ALL</button>
+    </div>
+
+    <div id="results"></div>
+
+    <div class="guide">
+      <div class="guide-title">&#9881; Supported Conversions</div>
+      <div class="guide-grid">
+        <div class="guide-row"><strong>DOCX / DOC</strong><br>&#8594; PDF, TXT, HTML</div>
+        <div class="guide-row"><strong>PDF</strong><br>&#8594; TXT (text extract)</div>
+        <div class="guide-row"><strong>XLSX / XLS</strong><br>&#8594; CSV, HTML, TXT</div>
+        <div class="guide-row"><strong>CSV</strong><br>&#8594; XLSX, HTML, TXT</div>
+        <div class="guide-row"><strong>TXT</strong><br>&#8594; PDF, HTML</div>
+        <div class="guide-row"><strong>HTML</strong><br>&#8594; TXT, PDF</div>
+        <div class="guide-row"><strong>PPTX / PPT</strong><br>&#8594; TXT (slide text)</div>
+        <div class="guide-row"><strong>RTF / ODT</strong><br>&#8594; TXT, HTML</div>
+      </div>
+    </div>
+
+    <div class="features">
+      <div class="feat"><span class="feat-icon">&#128274;</span><div class="feat-title">100% Private</div><div class="feat-desc">All processing is local. No files leave your device — ever.</div></div>
+      <div class="feat"><span class="feat-icon">&#9889;</span><div class="feat-title">Works Offline</div><div class="feat-desc">Installed as a PWA — fully functional without internet.</div></div>
+      <div class="feat"><span class="feat-icon">&#128230;</span><div class="feat-title">Batch Convert</div><div class="feat-desc">Add multiple files and convert them all in one click.</div></div>
+      <div class="feat"><span class="feat-icon">&#128241;</span><div class="feat-title">Any Device</div><div class="feat-desc">Desktop, tablet or mobile — install once, use everywhere.</div></div>
+    </div>
+
+    <footer>
+      <p>&#169; 2026 <span>Ruberto IT Solutions</span> &nbsp;&#183;&nbsp; Otjiwarongo, Namibia &nbsp;&#183;&nbsp; Internal Business Use Only</p>
+      <p style="margin-top:6px;opacity:.5">ConvertPro v2.0 &nbsp;&#183;&nbsp; All conversions performed client-side in your browser</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (() => {
+    const ICONS = { pdf:'📄',docx:'📝',doc:'📝',pptx:'📊',ppt:'📊',xlsx:'📈',xls:'📈',csv:'📋',txt:'📃',html:'🌐',htm:'🌐',rtf:'📝',odt:'📝' };
+    const FORMATS = {
+      docx:['pdf','txt','html'], doc:['pdf','txt','html'],
+      pdf:['txt'],
+      xlsx:['csv','html','txt'], xls:['csv','html','txt'],
+      csv:['xlsx','html','txt'],
+      txt:['pdf','html'],
+      html:['txt','pdf'], htm:['txt','pdf'],
+      pptx:['txt'], ppt:['txt'],
+      rtf:['txt','html'], odt:['txt','html'],
+    };
+
+    let queue=[], nextId=0;
+
+    // Dropzone
+    const dz=document.getElementById('dropzone');
+    dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+    dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+    dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles(e.dataTransfer.files);});
+    document.getElementById('file-input').addEventListener('change',e=>addFiles(e.target.files));
+
+    function addFiles(fileList){
+      [...fileList].forEach(f=>{
+        const ext=f.name.split('.').pop().toLowerCase();
+        if(!FORMATS[ext]){toast('⚠ Unsupported: .'+ext);return;}
+        queue.push({id:nextId++,file:f,ext,targetFmt:FORMATS[ext][0],status:'pending',statusEl:null});
+      });
+      renderQueue();
+    }
+
+    function renderQueue(){
+      const el=document.getElementById('queue');
+      el.innerHTML='';
+      document.getElementById('results').innerHTML='';
+      document.getElementById('action-bar').classList.toggle('visible',queue.length>0);
+
+      queue.forEach((entry,i)=>{
+        const size=entry.file.size<1048576?(entry.file.size/1024).toFixed(1)+' KB':(entry.file.size/1048576).toFixed(2)+' MB';
+        const icon=ICONS[entry.ext]||'📁';
+        const fmts=FORMATS[entry.ext]||['txt'];
+        const card=document.createElement('div');
+        card.className='q-card';
+        card.id='card-'+entry.id;
+        card.innerHTML=`
+          <div class="q-icon">${icon}</div>
+          <div class="q-info">
+            <div class="q-name" title="${entry.file.name}">${entry.file.name}</div>
+            <div class="q-meta">${entry.ext.toUpperCase()} · ${size}</div>
+          </div>
+          <div class="q-actions">
+            <select class="fmt" id="fmt-${entry.id}">${fmts.map(f=>`<option value="${f}">${f.toUpperCase()}</option>`).join('')}</select>
+            <span class="q-status pending" id="status-${entry.id}">queued</span>
+            <button class="btn-rm" onclick="removeFile(${i})">✕</button>
+          </div>`;
+        el.appendChild(card);
+        document.getElementById('fmt-'+entry.id).addEventListener('change',ev=>entry.targetFmt=ev.target.value);
+        entry.statusEl=document.getElementById('status-'+entry.id);
+      });
+      resetProg();
+    }
+
+    window.removeFile=function(idx){queue.splice(idx,1);renderQueue();};
+
+    function setProg(done,total){
+      const pct=total?Math.round((done/total)*100):0;
+      document.getElementById('prog-fill').style.width=pct+'%';
+      document.getElementById('prog-label').textContent=total?pct+'%':'';
+    }
+    function resetProg(){setProg(0,0);}
+
+    document.getElementById('btn-convert').addEventListener('click',async()=>{
+      if(!queue.length)return;
+      const btn=document.getElementById('btn-convert');
+      btn.disabled=true;
+      document.getElementById('results').innerHTML='';
+      let done=0,total=queue.length;
+      setProg(0,total);
+      for(const entry of queue){
+        setStatus(entry,'working','converting…');
+        try{
+          const result=await convert(entry);
+          setStatus(entry,'done','✓ done');
+          addResult(result.name,result.blob,entry.file.name);
+        }catch(e){
+          console.error(e);
+          setStatus(entry,'error','✗ error');
+        }
+        done++;
+        setProg(done,total);
+      }
+      btn.disabled=false;
+      toast('✅ Converted '+done+' of '+total+' files');
+    });
+
+    function setStatus(entry,cls,text){
+      const el=entry.statusEl||document.getElementById('status-'+entry.id);
+      if(!el)return;
+      el.className='q-status '+cls;
+      el.textContent=text;
+    }
+
+    // ── Core converter ──
+    async function convert({file,ext,targetFmt}){
+      const base=file.name.replace(/\.[^.]+$/,'');
+      const outName=base+'.'+targetFmt;
+
+      // DOCX/DOC
+      if((ext==='docx'||ext==='doc')&&targetFmt==='txt'){
+        const buf=await toArrayBuffer(file);
+        const r=await mammoth.extractRawText({arrayBuffer:buf});
+        return{name:outName,blob:new Blob([r.value],{type:'text/plain'})};
+      }
+      if((ext==='docx'||ext==='doc')&&targetFmt==='html'){
+        const buf=await toArrayBuffer(file);
+        const r=await mammoth.convertToHtml({arrayBuffer:buf});
+        return{name:outName,blob:new Blob([wrapHtml(r.value,base)],{type:'text/html'})};
+      }
+      if((ext==='docx'||ext==='doc')&&targetFmt==='pdf'){
+        const buf=await toArrayBuffer(file);
+        const r=await mammoth.extractRawText({arrayBuffer:buf});
+        return{name:outName,blob:await textToPdf(r.value,base)};
+      }
+
+      // PDF
+      if(ext==='pdf'&&targetFmt==='txt'){
+        const buf=await toArrayBuffer(file);
+        return{name:outName,blob:new Blob([await pdfToText(buf)],{type:'text/plain'})};
+      }
+
+      // TXT
+      if(ext==='txt'&&targetFmt==='pdf'){
+        return{name:outName,blob:await textToPdf(await toText(file),base)};
+      }
+      if(ext==='txt'&&targetFmt==='html'){
+        const t=await toText(file);
+        return{name:outName,blob:new Blob([wrapHtml('<pre style="white-space:pre-wrap;font-family:monospace">'+esc(t)+'</pre>',base)],{type:'text/html'})};
+      }
+
+      // XLSX/XLS
+      if((ext==='xlsx'||ext==='xls')&&targetFmt==='csv'){
+        const buf=await toArrayBuffer(file);
+        const wb=XLSX.read(buf,{type:'array'});
+        return{name:outName,blob:new Blob([XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]])],{type:'text/csv'})};
+      }
+      if((ext==='xlsx'||ext==='xls')&&targetFmt==='html'){
+        const buf=await toArrayBuffer(file);
+        const wb=XLSX.read(buf,{type:'array'});
+        return{name:outName,blob:new Blob([wrapHtml(XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]]),base)],{type:'text/html'})};
+      }
+      if((ext==='xlsx'||ext==='xls')&&targetFmt==='txt'){
+        const buf=await toArrayBuffer(file);
+        const wb=XLSX.read(buf,{type:'array'});
+        return{name:outName,blob:new Blob([XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]])],{type:'text/plain'})};
+      }
+
+      // CSV
+      if(ext==='csv'&&targetFmt==='xlsx'){
+        const t=await toText(file);
+        const wb=XLSX.utils.book_new();
+        const ws=XLSX.utils.aoa_to_sheet(t.split('\n').map(r=>r.split(',')));
+        XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+        const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+        return{name:outName,blob:new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})};
+      }
+      if(ext==='csv'&&targetFmt==='html'){
+        const t=await toText(file);
+        const rows=t.trim().split('\n').map(r=>r.split(','));
+        let table='<table border="1" style="border-collapse:collapse;font-family:sans-serif;font-size:13px">';
+        rows.forEach((cols,ri)=>{table+='<tr>';cols.forEach(c=>{table+=ri===0?`<th style="padding:6px 10px;background:#1a3a6b;color:#fff">${esc(c)}</th>`:`<td style="padding:5px 10px">${esc(c)}</td>`;});table+='</tr>';});
+        table+='</table>';
+        return{name:outName,blob:new Blob([wrapHtml(table,base)],{type:'text/html'})};
+      }
+      if(ext==='csv'&&targetFmt==='txt'){
+        return{name:outName,blob:new Blob([await toText(file)],{type:'text/plain'})};
+      }
+
+      // HTML
+      if((ext==='html'||ext==='htm')&&targetFmt==='txt'){
+        const t=await toText(file);
+        return{name:outName,blob:new Blob([t.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim()],{type:'text/plain'})};
+      }
+      if((ext==='html'||ext==='htm')&&targetFmt==='pdf'){
+        const t=await toText(file);
+        const stripped=t.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+        return{name:outName,blob:await textToPdf(stripped,base)};
+      }
+
+      // PPTX
+      if((ext==='pptx'||ext==='ppt')&&targetFmt==='txt'){
+        const buf=await toArrayBuffer(file);
+        return{name:outName,blob:new Blob([await pptxToText(buf)],{type:'text/plain'})};
+      }
+
+      // RTF/ODT
+      if((ext==='rtf'||ext==='odt')&&targetFmt==='txt'){
+        const t=await toText(file);
+        return{name:outName,blob:new Blob([t.replace(/\{[^{}]*\}|\\[a-z]+\d*\s?/g,' ').replace(/\s+/g,' ').trim()],{type:'text/plain'})};
+      }
+      if((ext==='rtf'||ext==='odt')&&targetFmt==='html'){
+        const t=await toText(file);
+        const stripped=t.replace(/\{[^{}]*\}|\\[a-z]+\d*\s?/g,' ').replace(/\s+/g,' ').trim();
+        return{name:outName,blob:new Blob([wrapHtml('<pre>'+esc(stripped)+'</pre>',base)],{type:'text/html'})};
+      }
+
+      throw new Error('Unsupported: '+ext+' -> '+targetFmt);
+    }
+
+    // ── Helpers ──
+    function toArrayBuffer(file){
+      return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsArrayBuffer(file);});
+    }
+    function toText(file){
+      return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsText(file);});
+    }
+    function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+    function wrapHtml(body,title){
+      return`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(title)}</title>
+<style>body{font-family:sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#222;line-height:1.6}
+table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:6px 10px}</style></head><body>${body}</body></html>`;
+    }
+
+    async function textToPdf(text,title){
+      const {PDFDocument,StandardFonts,rgb}=PDFLib;
+      const doc=await PDFDocument.create();
+      const font=await doc.embedFont(StandardFonts.Helvetica);
+      const bold=await doc.embedFont(StandardFonts.HelveticaBold);
+      const [w,h]=[595,842],mg=56,lh=15,fs=11,ts=15,maxW=w-mg*2;
+      const lines=[];
+      for(const raw of text.split('\n')){
+        if(!raw.trim()){lines.push('');continue;}
+        let words=raw.split(' '),cur='';
+        for(const wd of words){
+          const test=cur?cur+' '+wd:wd;
+          if(font.widthOfTextAtSize(test,fs)>maxW){if(cur)lines.push(cur);cur=wd;}else cur=test;
+        }
+        if(cur)lines.push(cur);
+      }
+      let page=doc.addPage([w,h]);
+      let y=h-mg;
+      page.drawText(title,{x:mg,y,font:bold,size:ts,color:rgb(0.06,0.31,0.62)});
+      y-=ts+12;
+      page.drawLine({start:{x:mg,y},end:{x:w-mg,y},thickness:1,color:rgb(0,0.8,1),opacity:.5});
+      y-=16;
+      for(const line of lines){
+        if(y<mg+lh){page=doc.addPage([w,h]);y=h-mg;}
+        if(line)page.drawText(line,{x:mg,y,font,size:fs,color:rgb(0.08,0.08,0.08)});
+        y-=lh;
+      }
+      return new Blob([await doc.save()],{type:'application/pdf'});
+    }
+
+    async function pdfToText(buf){
+      try{
+        const bytes=new Uint8Array(buf);
+        let txt='';
+        for(let i=0;i<bytes.length;i++){
+          const c=bytes[i];
+          if(c>=32&&c<127)txt+=String.fromCharCode(c);
+          else if(c===10||c===13)txt+='\n';
+        }
+        return txt.replace(/<<[^>]*>>/g,' ').replace(/\bstream\b[\s\S]*?\bendstream\b/g,'').replace(/[^\x20-\x7e\n]/g,' ').replace(/ {3,}/g,'  ').replace(/\n{4,}/g,'\n\n').trim()||'(No readable text found)';
+      }catch{return'(Could not extract PDF text)';}
+    }
+
+    async function pptxToText(buf){
+      try{
+        const bytes=new Uint8Array(buf);
+        let out='',chunk='';
+        for(let i=0;i<bytes.length;i++){
+          const c=bytes[i];
+          if(c>=32&&c<127)chunk+=String.fromCharCode(c);
+          else{if(chunk.length>4)out+=chunk+'\n';chunk='';}
+        }
+        const matches=out.match(/<a:t[^>]*>([^<]+)<\/a:t>/g)||[];
+        const slide=matches.map(m=>m.replace(/<[^>]+>/g,'')).join('\n');
+        return slide||out.slice(0,8000);
+      }catch{return'(Could not extract PPTX text)';}
+    }
+
+    function addResult(name,blob,origName){
+      const url=URL.createObjectURL(blob);
+      const size=blob.size<1048576?(blob.size/1024).toFixed(1)+' KB':(blob.size/1048576).toFixed(2)+' MB';
+      const card=document.createElement('div');
+      card.className='r-card';
+      card.innerHTML=`<div><div class="r-name">✅ ${name}</div><div class="r-meta">From: ${origName} · ${size}</div></div><a class="btn-dl" href="${url}" download="${name}">↓ Download</a>`;
+      document.getElementById('results').prepend(card);
+    }
+
+    let toastTimer;
+    function toast(msg){
+      const el=document.getElementById('toast');
+      el.textContent=msg;el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>el.classList.remove('show'),3400);
+    }
+
+    // PWA install
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt',e=>{
+      e.preventDefault();deferredPrompt=e;
+      document.getElementById('install-banner').style.display='flex';
+    });
+    document.getElementById('btn-install').addEventListener('click',async()=>{
+      if(!deferredPrompt)return;
+      deferredPrompt.prompt();
+      const{outcome}=await deferredPrompt.userChoice;
+      deferredPrompt=null;
+      document.getElementById('install-banner').style.display='none';
+      if(outcome==='accepted')toast('✅ ConvertPro installed!');
+    });
+    document.getElementById('dismiss-install').addEventListener('click',()=>{
+      document.getElementById('install-banner').style.display='none';
+    });
+
+    if('serviceWorker'in navigator){
+      window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+    }
+  })();
+  </script>
+</body>
+</html>

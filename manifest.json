@@ -1,0 +1,24 @@
+{
+  "name": "ConvertPro – Ruberto IT Solutions",
+  "short_name": "ConvertPro",
+  "description": "Personal & business file converter — Word, PDF, Excel, PPT. Ruberto IT Solutions, Otjiwarongo.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#060f1e",
+  "theme_color": "#00cfff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icons-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
